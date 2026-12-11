@@ -54,13 +54,11 @@ need the HTTP dependencies from `requirements.txt`, network access, and Lynse cr
 ```bash
 # macOS / Linux
 python3 "/absolute/skill/path/lynse.py" version --json
-python3 "/absolute/skill/path/lynse.py" --device-session default meetings list --days 7 --json
 ```
 
 ```powershell
 # Windows PowerShell
 python "C:\absolute\skill\path\lynse.py" version --json
-python "C:\absolute\skill\path\lynse.py" --device-session default meetings list --days 7 --json
 ```
 
 For a quoted Python executable path in PowerShell, prefix it with `&`.
@@ -74,8 +72,34 @@ calls using curl, fetch, or another client are prohibited.
 
 ## Authentication
 
-For CLI device sign-in, run these commands with the same interpreter and
-skill path used for account operations.
+Use the region of the Lynse account the user wants to connect. The `accountRegion`
+metadata, when present, gives the default for this package. Reuse a connection
+when its region is known to match. For a new connection with no region specified,
+ask whether the account is International or Mainland China before signing in.
+Use the same region for authorization and later queries.
+
+### International accounts
+
+Use the International API at `https://api-en.lynse.ai` with an API key from
+the user's International account. Run `auth status --json` and check that
+`api_host` matches and `api_key` is `(set)` before making account requests.
+To connect locally, have the user enter their key in their own terminal.
+
+```sh
+python3 lynse.py auth login --host https://api-en.lynse.ai
+python3 lynse.py auth status --json
+python3 lynse.py me --json
+```
+
+For a hosted Agent, have the user set `LYNSE_API_KEY` in the host's credential
+settings and `LYNSE_API_HOST=https://api-en.lynse.ai` in the same runtime. For
+browser authorization, use the client's remote MCP connection with Streamable
+HTTP and OAuth at `https://mcp.lynse.ai/mcp`.
+
+### Mainland China accounts
+
+Use a known Mainland China device profile, or start a new device sign-in
+with the bundled CLI and the default Mainland China gateway.
 
 ```sh
 python3 lynse.py auth status --device --profile default --json
@@ -90,9 +114,9 @@ on the authorization page. Use the same profile throughout. On a separately
 configured WorkBuddy CLI connector, the host manages the `workbuddy` profile.
 
 Device credentials persist in the runtime that runs the CLI. On authentication
-failure, check the selected profile and reconnect when necessary. Never ask for
-tokens in chat or switch credentials silently. For an explicitly configured
-legacy API Key integration, use the legacy commands in
+failure, check the selected profile and reconnect when necessary. API keys
+and tokens belong in the user's private terminal or the host's credential
+settings. For existing Mainland China API key connections, see
 [auth-and-security.md](references/auth-and-security.md).
 
 ## Workflows and authorization
@@ -157,7 +181,7 @@ reads. After a failed write, check current state before considering another
 attempt; do not blindly resubmit. Read [error-handling.md](references/error-handling.md)
 for diagnosis and user-facing recovery.
 
-For legacy API Key connections, use `usage` only with a trusted
+For API key connections, use `usage` only with a trusted
 `LYNCLAW_API_URL` supplied by the user or administrator. These queries send an
 account token to that service. Business commands may check npm for package
 version metadata. Set `LYNSE_NO_UPDATE_CHECK=1` to disable this check.

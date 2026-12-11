@@ -4,7 +4,7 @@ Use the bundled `lynse.py` for every Lynse operation, including login, diagnosti
 and recovery from errors. Keep direct HTTP calls out of this workflow. The CLI
 exchanges the key for a temporary token and handles token renewal.
 
-## Device authorization
+## Mainland China device authorization
 
 Use the same Python entrypoint and profile for authorization and account commands.
 
@@ -22,24 +22,33 @@ while the connection is renewable. A rejected or expired Lynse account session
 requires renewed browser authorization. Logout revokes the selected connection.
 The auth status checks the selected persistent device session through the gateway.
 
-## Legacy API Key connections
+## API key connections
 
-## Check and configure credentials
+Use the origin for the account the API key was issued for.
+
+| Account | API origin | Remote MCP with OAuth |
+|---------|------------|-----------------------|
+| International | `https://api-en.lynse.ai` | `https://mcp.lynse.ai/mcp` |
+| Mainland China | `https://api.lynse.cn` | `https://mcp.lynse.cn/mcp` |
+
+### Check and configure credentials
 
 Run these commands with the selected Python interpreter and the quoted path to
 the script beside the installed `SKILL.md`.
 
 ```bash
 python3 lynse.py auth status --json
-python3 lynse.py auth login
+python3 lynse.py auth login --host https://api-en.lynse.ai
 python3 lynse.py auth doctor --json
 ```
 
-- **Status** works offline. It reports whether a key is configured and whether a
-  token cache exists. Use `auth doctor` to verify access online.
+- **Status** works offline. Check `api_host` and `api_key` for the selected
+  connection. Use `auth doctor` to verify access online.
 - **Login** reads the key privately in the user's terminal and saves it locally.
-  A managed host can inject `LYNSE_API_KEY` into the same environment that runs
-  the CLI. Keep keys and tokens out of chat, command arguments, and the skill ZIP.
+  The example connects an International account. Use `--host https://api.lynse.cn`
+  for a Mainland China key. A managed host can supply `LYNSE_API_KEY` and the matching
+  `LYNSE_API_HOST` together in the CLI runtime. Keep keys and tokens out of chat,
+  command arguments, and the skill ZIP.
 - **Recovery**. If a command exits with code 2 because the key is missing, finish
   any independent offline work while the user configures access. Retry the
   original CLI command once access is configured. See
@@ -48,7 +57,7 @@ python3 lynse.py auth doctor --json
   to keep the saved key. Remove injected values and legacy install credentials
   at their source. Server-side revocation is managed separately.
 
-## Configuration precedence
+### Configuration precedence
 
 The CLI resolves credentials and their API origin together. It checks explicit
 credentials first, then the process environment, the saved user configuration,

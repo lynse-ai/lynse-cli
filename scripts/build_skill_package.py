@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "dist" / "lynse-cli-skill.zip"
 CODEX_OUTPUT_NAME = "lynse-cli-codex-plugin.zip"
+INTERNATIONAL_OUTPUT_NAME = "lynse-cli-skill-international.zip"
 REQUIRED_FILES = (
     Path("SKILL.md"),
     Path("lynse.py"),
@@ -171,16 +172,27 @@ def _write_zip(output: Path, files: dict[Path, bytes]) -> None:
 
 
 def build_zip(
-    output: Path, *, skillhub: bool = False, workbuddy: bool = False, codex: bool = False
+    output: Path,
+    *,
+    skillhub: bool = False,
+    workbuddy: bool = False,
+    codex: bool = False,
+    international: bool = False,
 ) -> None:
-    if sum((skillhub, workbuddy, codex)) > 1:
-        raise SystemExit("Choose only one package variant: --skillhub, --workbuddy, or --codex")
+    if sum((skillhub, workbuddy, codex, international)) > 1:
+        raise SystemExit("Choose only one package variant: --skillhub, --workbuddy, --codex, or --international")
     validate_sources()
     files = {path: (ROOT / path).read_bytes() for path in REQUIRED_FILES}
     if skillhub:
         files[Path("SKILL.md")] = skillhub_skill_md()
     elif workbuddy:
         files[Path("SKILL.md")] = workbuddy_skill_md()
+    elif international:
+        skill_path = Path("SKILL.md")
+        header, metadata, body = files[skill_path].partition(b"\nmetadata:\n")
+        if not metadata:
+            raise SystemExit("SKILL.md is missing its metadata section")
+        files[skill_path] = header + metadata + b"  accountRegion: International\n" + body
     if codex:
         skill_prefix = Path("skills/lynse-cli")
         files = {skill_prefix / path: data for path, data in files.items()}
@@ -211,7 +223,7 @@ def main() -> None:
         "--output",
         type=Path,
         default=None,
-        help="output ZIP path (default: dist/lynse-cli-skill.zip; variant-specific name for --workbuddy or --codex)",
+        help="output ZIP path (default: dist/lynse-cli-skill.zip or a variant-specific name)",
     )
     variants = parser.add_mutually_exclusive_group()
     variants.add_argument(
@@ -229,11 +241,17 @@ def main() -> None:
         action="store_true",
         help="build a portable plugin ZIP and a codex/ marketplace beside the ZIP",
     )
+    variants.add_argument(
+        "--international",
+        action="store_true",
+        help="preselect the International account region in the packaged skill",
+    )
     args = parser.parse_args()
     output = args.output
     if output is None:
         name = (
             CODEX_OUTPUT_NAME if args.codex else
+            INTERNATIONAL_OUTPUT_NAME if args.international else
             "lynse-cli-skill-workbuddy.zip" if args.workbuddy else None
         )
         output = DEFAULT_OUTPUT if name is None else DEFAULT_OUTPUT.with_name(name)
@@ -242,6 +260,7 @@ def main() -> None:
         skillhub=args.skillhub,
         workbuddy=args.workbuddy,
         codex=args.codex,
+        international=args.international,
     )
 
 
